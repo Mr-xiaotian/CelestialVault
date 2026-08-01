@@ -10,13 +10,66 @@ from typing import Any
 
 import py7zr
 import rarfile
-from celestialflow import TaskExecutor
+from celestialflow import BaseObserver, TaskExecutor
 from tqdm import tqdm
 from wcwidth import wcswidth
 
 from ..constants import IMG_SUFFIXES, VIDEO_SUFFIXES
 from ..instances.inst_units import HumanBytes, HumanTimestamp
 from .TextTools import format_table  # type: ignore[reportUnknownVariableType]
+
+
+class TaskProgress(BaseObserver):
+    """基于 tqdm 的进度条观察者"""
+
+    _bar: tqdm[Any]
+
+    def on_start(self, name: str, total: int) -> None:
+        """
+        初始化进度条
+
+        :param name: 进度条标题
+        :param total: 任务总数
+        """
+        self._bar = tqdm(total=total, desc=name)
+
+    def on_task_success(self, count: int = 1) -> None:
+        """
+        更新成功进度
+
+        :param count: 成功任务数量，默认 1
+        """
+        _ = self._bar.update(count)
+
+    def on_task_fail(self, count: int = 1) -> None:
+        """
+        更新失败进度
+
+        :param count: 失败任务数量，默认 1
+        """
+        _ = self._bar.update(count)
+
+    def on_task_duplicate(self, count: int = 1) -> None:
+        """
+        更新重复进度
+
+        :param count: 重复任务数量，默认 1
+        """
+        _ = self._bar.update(count)
+
+    def on_tasks_added(self, count: int) -> None:
+        """
+        扩增进度条总量
+
+        :param count: 新增任务数量
+        """
+        if count:
+            self._bar.total += count
+            self._bar.refresh()
+
+    def on_finish(self) -> None:
+        """关闭进度条"""
+        self._bar.close()
 
 
 def create_dir(path: str | Path) -> Path:
@@ -116,7 +169,7 @@ def handle_dir_files(
         execution_mode=execution_mode,
         persist_result=True,
     )
-    # handlefile_executor.add_observer(TaskProgress())
+    handlefile_executor.add_observer(TaskProgress())
 
     file_path_iter = (
         file_path for file_path in dir_path.glob("**/*") if file_path.is_file()
@@ -583,14 +636,14 @@ def detect_identical_files(
         execution_mode=execution_mode,
         log_level="INFO",
     )
-    # scan_size_executor.add_observer(TaskProgress())
+    scan_size_executor.add_observer(TaskProgress())
     scan_hash_executor = TaskExecutor(
         "Calculating files hash",
         get_file_hash_wrapper,
         execution_mode=execution_mode,
         log_level="INFO",
     )
-    # scan_hash_executor.add_observer(TaskProgress())
+    scan_hash_executor.add_observer(TaskProgress())
 
     # 根据文件大小进行初步筛选
     file_path_iter = (
@@ -648,14 +701,14 @@ def detect_identical_dirs(
         execution_mode=execution_mode,
         log_level="INFO",
     )
-    # scan_size_executor.add_observer(TaskProgress())
+    scan_size_executor.add_observer(TaskProgress())
     scan_hash_executor = TaskExecutor(
         "Calculating dirs hash",
         get_dir_hash_wrapper,
         execution_mode=execution_mode,
         log_level="INFO",
     )
-    # scan_hash_executor.add_observer(TaskProgress())
+    scan_hash_executor.add_observer(TaskProgress())
 
     # 根据文件夹大小进行初步筛选
     dir_path_list = [
@@ -1151,12 +1204,13 @@ def find_pure_dirs(root: str | Path, only_nonempty: bool = False) -> list[Path]:
         "Finding pure directories",
         _is_pure_dir_wrapper,
         execution_mode="thread",
+        persist_result=True,
     )
-    # find_pure_dir_executor.add_observer(TaskProgress())
+    find_pure_dir_executor.add_observer(TaskProgress())
     find_pure_dir_executor.start(subdirs)
     pure_dirs: list[Path] = []
     for task, is_pure in find_pure_dir_executor.get_success_pairs():
-        dir_path: Path = Path(task[0]) if isinstance(task, tuple) else Path(task)  # type: ignore[arg-type]
+        dir_path: Path = Path(task[0]) if isinstance(task, list) else Path(task)  # type: ignore[arg-type]
         if is_pure:
             pure_dirs.append(dir_path)
 

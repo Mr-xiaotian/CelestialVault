@@ -127,7 +127,7 @@ def combine_imgs_to_pdf(
 
 def combine_imgs_dir(dir_path: Path, special_keywords: dict[str, Any] | None = None):
     """
-    将指定文件夹中的JPEG图片组合成单个PDF文件。
+    将指定文件夹中多个子文件夹合并为pdf文件。
 
     :param dir_path: 包含JPEG图片的文件夹路径。
     :param special_keywords: 特殊关键词，用于排序图片。eg: {'番外': 1, '特典': 1, '原画': 2}
