@@ -558,7 +558,7 @@ def compare_images_by_ssim(dir1: Path | str, dir2: Path | str) -> pd.DataFrame:
         max_workers=8,
     )
     # compare_executor.add_observer(TaskProgress())  # pyright: ignore[reportUnknownMemberType]
-    compare_executor.start(tasks)  # pyright: ignore[reportUnknownMemberType]
+    compare_executor.run(tasks)  # pyright: ignore[reportUnknownMemberType]
     data.clear()
     for (file1, _file2), ssim in compare_executor.get_success_pairs():  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
         # 将文件名和 SSIM 值添加到数据列表中

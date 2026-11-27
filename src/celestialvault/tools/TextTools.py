@@ -619,12 +619,12 @@ def combine_txt_files(source_dir: str | Path, target_file: str | Path):
     :param target_file: 合并后的txt文件路径。
     """
 
-    def extract_number(file_name: Path) -> int:
+    def extract_number(file_name: Path) -> int | float:
         """
         从文件名中提取数字，用于排序。
         """
         matches = re.findall(r"\d+", file_name.name)
-        return int("".join(matches)) if matches else int("inf")
+        return int("".join(matches)) if matches else float("inf")
 
     # 转换路径为 Path 对象
     source_dir = Path(source_dir)
